@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Moja Kafa Kartica</title>
+  <title>Moja Kafa Kartica & Meni</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="./icon-512.png">
   <meta name="theme-color" content="#121212">
@@ -22,9 +22,36 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px 16px; }
     .container { width: 100%; max-width: 420px; }
-    .header { text-align: center; margin-bottom: 16px; }
+    .header { text-align: center; margin-bottom: 14px; }
     .header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: 0.5px; }
     .header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+
+    .top-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+      background: #181818;
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid #2b2b2b;
+    }
+    .tab-btn {
+      padding: 10px 12px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
+    }
 
     .install-banner {
       background: #24190a;
@@ -48,15 +75,8 @@
       border: 1px solid rgba(251, 191, 36, 0.45);
       flex-shrink: 0;
     }
-    .install-text strong {
-      display: block;
-      font-size: 0.95rem;
-      color: #fbbf24;
-    }
-    .install-text span {
-      font-size: 0.8rem;
-      color: #d4d4d8;
-    }
+    .install-text strong { display: block; font-size: 0.95rem; color: #fbbf24; }
+    .install-text span { font-size: 0.8rem; color: #d4d4d8; }
     .btn-install {
       width: 100%;
       padding: 11px 14px;
@@ -171,8 +191,9 @@
     .btn-refresh:active { opacity: 0.8; }
 
     .stats { text-align: center; margin-top: 14px; font-size: 0.85rem; }
+
     .install-tip {
-      margin-top: 22px;
+      margin-top: 18px;
       background: #1a1a1a;
       border: 1px solid #2a2a2a;
       border-radius: 14px;
@@ -182,6 +203,86 @@
       line-height: 1.45;
     }
     .install-tip strong { color: var(--text); }
+
+    /* MENI I NARUČIVANJE */
+    .menu-header { margin-bottom: 12px; }
+    .menu-header h2 { font-size: 1.2rem; font-weight: 700; }
+    .menu-header p { font-size: 0.84rem; color: var(--muted); margin-top: 2px; }
+
+    .field-label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
+    .table-select, .table-input, .note-input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid #383838;
+      background: #141414;
+      color: #fff;
+      font-size: 0.95rem;
+    }
+    .table-input { margin-top: 8px; }
+
+    .menu-list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .menu-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #151515;
+      border: 1px solid #2b2b2b;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .menu-item-info strong { display: block; font-size: 0.95rem; }
+    .menu-item-info span { font-size: 0.84rem; color: #fbbf24; font-weight: 600; }
+
+    .qty-controls { display: flex; align-items: center; gap: 8px; }
+    .qty-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: none;
+      background: #2c2c2c;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .qty-btn.plus { background: #d97706; }
+    .qty-val { min-width: 22px; text-align: center; font-weight: 700; font-size: 0.95rem; }
+
+    .order-summary {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #2f2f2f;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .btn-order {
+      width: 100%;
+      margin-top: 12px;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #059669;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-order:disabled { opacity: 0.55; cursor: not-allowed; }
+    .order-msg {
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      text-align: center;
+      display: none;
+    }
+    .order-msg.ok { display: block; background: #065f46; color: #a7f3d0; }
+    .order-msg.err { display: block; background: #7f1d1d; color: #fecaca; }
+
+    .hidden-view { display: none; }
   </style>
 </head>
 <body>
@@ -192,12 +293,17 @@
     <p>Skupite 10 pečata i 11. kafa je gratis!</p>
   </div>
 
+  <div class="top-tabs">
+    <button type="button" class="tab-btn active" id="tabCardBtn" onclick="switchView('card')">💳 Moja Kartica</button>
+    <button type="button" class="tab-btn" id="tabMenuBtn" onclick="switchView('menu')">📋 Meni / Naruči</button>
+  </div>
+
   <div class="install-banner" id="installBanner">
     <div class="install-banner-top">
       <img src="./icon-512.png" alt="Ikona kartice" class="install-icon" onerror="this.style.display='none'">
       <div class="install-text">
         <strong>Sačuvajte aplikaciju na telefon</strong>
-        <span>Brz pristup kartici i QR kodu jednim dodirom</span>
+        <span>Brz pristup kartici i narudžbi jednim dodirom</span>
       </div>
     </div>
     <button class="btn-install" id="installBtn" onclick="triggerInstall()">📲 Instaliraj / Dodaj na početni ekran</button>
@@ -207,58 +313,245 @@
     </div>
   </div>
 
-  <div class="card" id="loyaltyCard">
-    <div class="reward-banner">🎉 ČESTITAMO! IMATE PRAVO NA GRATIS KAFU! Pokažite kod konobaru.</div>
+  <!-- POGLED 1: KARTICA -->
+  <div id="cardView">
+    <div class="card" id="loyaltyCard">
+      <div class="reward-banner">🎉 ČESTITAMO! IMATE PRAVO NA GRATIS KAFU! Pokažite kod konobaru.</div>
 
-    <div class="qr-wrapper">
-      <div id="qrcode"></div>
+      <div class="qr-wrapper">
+        <div id="qrcode"></div>
+      </div>
+      <div class="guest-id" id="guestIdDisplay">Učitavanje...</div>
+
+      <div class="stamps-title">
+        <span>Vaši pečati</span>
+        <span id="stampCounter">0 / 10</span>
+      </div>
+
+      <div class="stamps-grid" id="stampsGrid"></div>
+
+      <button class="btn-refresh" id="refreshBtn" onclick="loadUserStatus()">🔄 Osvježi stanje</button>
+
+      <div class="stats muted-text" id="gratisStats">Iskorišteno gratis kafa: 0</div>
     </div>
-    <div class="guest-id" id="guestIdDisplay">Učitavanje...</div>
 
-    <div class="stamps-title">
-      <span>Vaši pečati</span>
-      <span id="stampCounter">0 / 10</span>
+    <div class="install-tip">
+      <strong>📲 Sačuvajte karticu na telefon:</strong><br>
+      • <strong>Android (Chrome):</strong> Kliknite na ⋮ gore desno → <em>Dodaj na početni ekran</em>.<br>
+      • <strong>iPhone (Safari):</strong> Kliknite na ikonu dijeljenja (kvadrat sa strelicom) → <em>Add to Home Screen</em>.
     </div>
-
-    <div class="stamps-grid" id="stampsGrid"></div>
-
-    <button class="btn-refresh" id="refreshBtn" onclick="loadUserStatus()">🔄 Osvježi stanje</button>
-
-    <div class="stats muted-text" id="gratisStats">Iskorišteno gratis kafa: 0</div>
   </div>
 
-  <div class="install-tip">
-    <strong>📲 Sačuvajte karticu na telefon:</strong><br>
-    • <strong>Android (Chrome):</strong> Kliknite na ⋮ gore desno → <em>Dodaj na početni ekran</em>.<br>
-    • <strong>iPhone (Safari):</strong> Kliknite na ikonu dijeljenja (kvadrat sa strelicom) → <em>Add to Home Screen</em>.
+  <!-- POGLED 2: MENI I NARUDŽBA -->
+  <div id="menuView" class="hidden-view">
+    <div class="card">
+      <div class="menu-header">
+        <h2>📋 Meni i narudžba na sto</h2>
+        <p>Izaberite sto, dodajte kafe ili pića i kliknite Naruči.</p>
+      </div>
+
+      <label class="field-label" for="tableSelect">Odaberite sto</label>
+      <select id="tableSelect" class="table-select" onchange="syncCustomTableVisibility()">
+        <option value="">-- Izaberite sto --</option>
+        <option value="1">Sto 1</option>
+        <option value="2">Sto 2</option>
+        <option value="3">Sto 3</option>
+        <option value="4">Sto 4</option>
+        <option value="5">Sto 5</option>
+        <option value="6">Sto 6</option>
+        <option value="7">Sto 7</option>
+        <option value="8">Sto 8</option>
+        <option value="9">Sto 9</option>
+        <option value="10">Sto 10</option>
+        <option value="Šank">Šank</option>
+        <option value="CUSTOM">Drugi sto (upiši broj)...</option>
+      </select>
+      <input type="text" id="customTableInput" class="table-input hidden-view" placeholder="Unesite broj ili naziv stola (npr. 12 ili Bašta 2)">
+
+      <div class="menu-list" id="menuList"></div>
+
+      <label class="field-label" for="noteInput">Napomena uz narudžbu (opcionalno)</label>
+      <input type="text" id="noteInput" class="note-input" placeholder="Npr. kraća kafa, hladno mlijeko, čaša vode...">
+
+      <div class="order-summary">
+        <span>Ukupno:</span>
+        <span id="orderTotal">0.00 KM</span>
+      </div>
+
+      <button type="button" class="btn-order" id="sendOrderBtn" onclick="submitOrder()">📨 Naruči</button>
+      <div class="order-msg" id="orderMsg"></div>
+    </div>
   </div>
 </div>
 
 <script>
-  const API_URL = "https://script.google.com/macros/s/AKfycbzWyRwM7KpToo3dEmtOS4VweyeIqa0qk7IWsaKOXDEFBtHsvJyH4JMyqohVmL9MqHox/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbx_jNLMaaMhvVUwI7ReT5a23Xdih3HCLfDz0I8Gair_QFIci9v7CEI_gAB-bBIKu07h/exec"
+    // "https://script.google.com/macros/s/AKfycbzWyRwM7KpToo3dEmtOS4VweyeIqa0qk7IWsaKOXDEFBtHsvJyH4JMyqohVmL9MqHox/exec";
 
+  // Razne kafe i pića sa cijenama u KM (slobodno izmijenite po želji)
+  const MENU_ITEMS = [
+    { id: "domaca_kafa", name: "Bosanska kafa", price: 2.00 },
+    { id: "espresso", name: "Espresso", price: 2.00 },
+    { id: "produzena", name: "Produžena s mlijekom", price: 2.50 },
+    { id: "cappuccino", name: "Cappuccino", price: 3.00 },
+    { id: "latte", name: "Caffè Latte", price: 3.50 },
+    { id: "neskafa", name: "Nescafe (topla / hladna)", price: 3.50 },
+    { id: "cedevita", name: "Cedevita", price: 3.00 },
+    { id: "sok", name: "Prirodni sok", price: 3.50 },
+    { id: "voda", name: "Mineralna voda", price: 2.00 }
+  ];
+
+  const quantities = {};
+  MENU_ITEMS.forEach(item => quantities[item.id] = 0);
+
+  function switchView(viewName) {
+    const isCard = viewName === "card";
+    document.getElementById("cardView").classList.toggle("hidden-view", !isCard);
+    document.getElementById("menuView").classList.toggle("hidden-view", isCard);
+    document.getElementById("tabCardBtn").classList.toggle("active", isCard);
+    document.getElementById("tabMenuBtn").classList.toggle("active", !isCard);
+  }
+
+  function syncCustomTableVisibility() {
+    const sel = document.getElementById("tableSelect").value;
+    const customInp = document.getElementById("customTableInput");
+    customInp.classList.toggle("hidden-view", sel !== "CUSTOM");
+    if (sel === "CUSTOM") {
+      customInp.focus();
+    }
+  }
+
+  function getSelectedTable() {
+    const sel = document.getElementById("tableSelect").value.trim();
+    if (sel === "CUSTOM") {
+      return document.getElementById("customTableInput").value.trim();
+    }
+    return sel;
+  }
+
+  function renderMenu() {
+    const container = document.getElementById("menuList");
+    container.innerHTML = "";
+    MENU_ITEMS.forEach(item => {
+      const qty = quantities[item.id];
+      const row = document.createElement("div");
+      row.className = "menu-item";
+      row.innerHTML = `
+        <div class="menu-item-info">
+          <strong>${item.name}</strong>
+          <span>${item.price.toFixed(2)} KM</span>
+        </div>
+        <div class="qty-controls">
+          <button type="button" class="qty-btn" onclick="changeQty('${item.id}', -1)">−</button>
+          <span class="qty-val">${qty}</span>
+          <button type="button" class="qty-btn plus" onclick="changeQty('${item.id}', 1)">+</button>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+    updateOrderTotal();
+  }
+
+  function changeQty(id, delta) {
+    quantities[id] = Math.max(0, (quantities[id] || 0) + delta);
+    renderMenu();
+  }
+
+  function updateOrderTotal() {
+    let total = 0;
+    MENU_ITEMS.forEach(item => {
+      total += (quantities[item.id] || 0) * item.price;
+    });
+    document.getElementById("orderTotal").textContent = total.toFixed(2) + " KM";
+  }
+
+  async function submitOrder() {
+    const tableNumber = getSelectedTable();
+    const note = document.getElementById("noteInput").value.trim();
+    const msgEl = document.getElementById("orderMsg");
+    const btn = document.getElementById("sendOrderBtn");
+
+    msgEl.className = "order-msg";
+    msgEl.style.display = "none";
+
+    const selectedItems = MENU_ITEMS
+      .filter(item => quantities[item.id] > 0)
+      .map(item => ({
+        name: item.name,
+        price: item.price,
+        qty: quantities[item.id]
+      }));
+
+    if (!tableNumber) {
+      msgEl.textContent = "Odaberite ili unesite broj stola (npr. 4).";
+      msgEl.className = "order-msg err";
+      msgEl.style.display = "block";
+      return;
+    }
+
+    if (selectedItems.length === 0) {
+      msgEl.textContent = "Izaberite barem jednu kafu ili piće iz menija.";
+      msgEl.className = "order-msg err";
+      msgEl.style.display = "block";
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "⏳ Šaljem konobaru...";
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "sendOrder",
+          guestId: guestId,
+          tableNumber: tableNumber,
+          items: selectedItems,
+          note: note
+        })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        msgEl.textContent = "✅ " + data.message;
+        msgEl.className = "order-msg ok";
+        msgEl.style.display = "block";
+        MENU_ITEMS.forEach(item => quantities[item.id] = 0);
+        document.getElementById("noteInput").value = "";
+        renderMenu();
+      } else {
+        msgEl.textContent = "❌ " + (data.message || "Greška pri slanju.");
+        msgEl.className = "order-msg err";
+        msgEl.style.display = "block";
+      }
+    } catch (e) {
+      msgEl.textContent = "❌ Greška pri povezivanju sa serverom.";
+      msgEl.className = "order-msg err";
+      msgEl.style.display = "block";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "📨 Naruči";
+    }
+  }
+
+  // PWA instalacija
   let deferredInstallPrompt = null;
-
   function isRunningStandalone() {
     return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   }
-
   if (isRunningStandalone()) {
     document.getElementById("installBanner").style.display = "none";
   }
-
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferredInstallPrompt = event;
     document.getElementById("installBanner").style.display = "block";
     document.getElementById("installBtn").textContent = "📲 Instaliraj aplikaciju na telefon";
   });
-
   window.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
     document.getElementById("installBanner").style.display = "none";
   });
-
   async function triggerInstall() {
     if (deferredInstallPrompt) {
       deferredInstallPrompt.prompt();
@@ -272,13 +565,13 @@
     }
   }
 
+  // Kartica gosta i QR kod
   let guestId = localStorage.getItem("kafa_guest_id");
   if (!guestId) {
     const randomNum = Math.floor(10000 + Math.random() * 90000);
     guestId = "GOST_" + randomNum;
     localStorage.setItem("kafa_guest_id", guestId);
   }
-
   document.getElementById("guestIdDisplay").textContent = guestId;
 
   new QRCode(document.getElementById("qrcode"), {
@@ -331,6 +624,25 @@
     }
   }
 
+  // Ako se link otvori sa ?sto=4 ili ?tab=meni, automatski postavi sto i otvori meni
+  const urlParams = new URLSearchParams(window.location.search);
+  const stoParam = urlParams.get("sto");
+  if (stoParam) {
+    const selectEl = document.getElementById("tableSelect");
+    const hasOption = Array.from(selectEl.options).some(opt => opt.value === stoParam);
+    if (hasOption) {
+      selectEl.value = stoParam;
+    } else {
+      selectEl.value = "CUSTOM";
+      syncCustomTableVisibility();
+      document.getElementById("customTableInput").value = stoParam;
+    }
+    switchView("menu");
+  } else if (urlParams.get("tab") === "meni") {
+    switchView("menu");
+  }
+
+  renderMenu();
   renderStamps(0);
   loadUserStatus();
 </script>
