@@ -53,6 +53,33 @@
       box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
     }
 
+    .push-bar {
+      background: #181c24;
+      border: 1px solid #2d3748;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .push-bar-text { font-size: 0.82rem; color: #e2e8f0; line-height: 1.35; }
+    .push-bar-text strong { display: block; color: #93c5fd; font-size: 0.88rem; }
+    .btn-push {
+      padding: 9px 12px;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-push.enabled { background: #059669; }
+    .btn-push:disabled { opacity: 0.6; cursor: not-allowed; }
+
     .install-banner {
       background: #24190a;
       border: 1px solid #d97706;
@@ -298,6 +325,14 @@
     <button type="button" class="tab-btn" id="tabMenuBtn" onclick="switchView('menu')">📋 Meni / Naruči</button>
   </div>
 
+  <div class="push-bar">
+    <div class="push-bar-text">
+      <strong>Obavijesti o događajima</strong>
+      <span id="pushStatusText">Primajte obavijesti o akcijama i događajima</span>
+    </div>
+    <button type="button" class="btn-push" id="pushEnableBtn" onclick="window.enablePushNotifications()">🔔 Uključi</button>
+  </div>
+
   <div class="install-banner" id="installBanner">
     <div class="install-banner-top">
       <img src="./icon-512.png" alt="Ikona kartice" class="install-icon" onerror="this.style.display='none'">
@@ -385,8 +420,8 @@
 </div>
 
 <script>
-  const API_URL = "https://script.google.com/macros/s/AKfycbwb4_0078Ug1XA96G-lZTyJ9qMcYVaLvleRge2BAieXLM50pZ-9tZNqo4291V-RnN8V/exec"
-  // Razne kafe i pića sa cijenama u KM (slobodno izmijenite po želji)
+  const API_URL = "https://script.google.com/macros/s/AKfycbzWyRwM7KpToo3dEmtOS4VweyeIqa0qk7IWsaKOXDEFBtHsvJyH4JMyqohVmL9MqHox/exec";
+
   const MENU_ITEMS = [
     { id: "domaca_kafa", name: "Bosanska kafa", price: 2.00 },
     { id: "espresso", name: "Espresso", price: 2.00 },
@@ -532,7 +567,6 @@
     }
   }
 
-  // PWA instalacija
   let deferredInstallPrompt = null;
   function isRunningStandalone() {
     return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
@@ -563,7 +597,6 @@
     }
   }
 
-  // Kartica gosta i QR kod
   let guestId = localStorage.getItem("kafa_guest_id");
   if (!guestId) {
     const randomNum = Math.floor(10000 + Math.random() * 90000);
@@ -622,7 +655,6 @@
     }
   }
 
-  // Ako se link otvori sa ?sto=4 ili ?tab=meni, automatski postavi sto i otvori meni
   const urlParams = new URLSearchParams(window.location.search);
   const stoParam = urlParams.get("sto");
   if (stoParam) {
@@ -643,6 +675,96 @@
   renderMenu();
   renderStamps(0);
   loadUserStatus();
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDbbLg4H2tKg-4rhtaDuOdDnL7Tc0YhtpA",
+    authDomain: "kafa-loyalty.firebaseapp.com",
+    projectId: "kafa-loyalty",
+    storageBucket: "kafa-loyalty.firebasestorage.app",
+    messagingSenderId: "22556285392",
+    appId: "1:22556285392:web:f12c9fb9328b0fe52141d5",
+    measurementId: "G-3WR4LLZENL"
+  };
+
+  const VAPID_KEY = "BOCvHJyB8T0iG6Ux5AJjbBlJGNbjD6JTJaZICf0NpLXRoZZFzXH8vX1LoPObUkg4o-HIBPNYbiJ8hbbj8Xgue2g";
+
+  const app = initializeApp(firebaseConfig);
+  const messaging = getMessaging(app);
+
+  function setPushUiEnabled() {
+    const btn = document.getElementById("pushEnableBtn");
+    const txt = document.getElementById("pushStatusText");
+    if (btn) {
+      btn.textContent = "✓ Aktivno";
+      btn.classList.add("enabled");
+      btn.disabled = false;
+    }
+    if (txt) {
+      txt.textContent = "Obavijesti o događajima su uključene";
+    }
+  }
+
+  async function registerPushToken(requestPermissionIfNeeded) {
+    if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+      alert("Ovaj pregledač ne podržava web push notifikacije.");
+      return;
+    }
+
+    const btn = document.getElementById("pushEnableBtn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "⏳...";
+    }
+
+    try {
+      const swReg = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+      let permission = Notification.permission;
+
+      if (permission === "default" && requestPermissionIfNeeded) {
+        permission = await Notification.requestPermission();
+      }
+
+      if (permission === "granted") {
+        const token = await getToken(messaging, {
+          vapidKey: VAPID_KEY,
+          serviceWorkerRegistration: swReg
+        });
+        console.log("FCM token:", token);
+        setPushUiEnabled();
+      } else {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "🔔 Uključi";
+        }
+        if (requestPermissionIfNeeded && permission === "denied") {
+          alert("Notifikacije su blokirane u podešavanjima pregledača. Uključite ih u postavkama stranice.");
+        }
+      }
+    } catch (err) {
+      console.error("Greška pri aktivaciji push obavijesti:", err);
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "🔔 Uključi";
+      }
+    }
+  }
+
+  window.enablePushNotifications = () => registerPushToken(true);
+
+  onMessage(messaging, (payload) => {
+    const title = (payload.notification && payload.notification.title) || "Novi događaj!";
+    const body = (payload.notification && payload.notification.body) || "";
+    alert(title + (body ? "\n" + body : ""));
+  });
+
+  if ("Notification" in window && Notification.permission === "granted") {
+    registerPushToken(false);
+  }
 </script>
 </body>
 </html>
