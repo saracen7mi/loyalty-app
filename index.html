@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Moja Kafa Kartica</title>
   <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="./icon-512.png">
   <meta name="theme-color" content="#121212">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
@@ -21,10 +22,66 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px 16px; }
     .container { width: 100%; max-width: 420px; }
-    .header { text-align: center; margin-bottom: 20px; }
+    .header { text-align: center; margin-bottom: 16px; }
     .header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: 0.5px; }
     .header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    
+
+    .install-banner {
+      background: #24190a;
+      border: 1px solid #d97706;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 20px rgba(217, 119, 6, 0.18);
+    }
+    .install-banner-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .install-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 11px;
+      object-fit: cover;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      flex-shrink: 0;
+    }
+    .install-text strong {
+      display: block;
+      font-size: 0.95rem;
+      color: #fbbf24;
+    }
+    .install-text span {
+      font-size: 0.8rem;
+      color: #d4d4d8;
+    }
+    .btn-install {
+      width: 100%;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 11px;
+      background: #d97706;
+      color: #fff;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-install:active { opacity: 0.85; }
+
+    .install-guide {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(217, 119, 6, 0.3);
+      font-size: 0.8rem;
+      color: #e5e5e5;
+      line-height: 1.45;
+    }
+    .install-guide.open { display: block; }
+    .install-guide strong { color: #fbbf24; }
+
     .card {
       background: var(--card);
       border-radius: 20px;
@@ -51,7 +108,7 @@
       box-shadow: 0 4px 12px rgba(0,0,0,0.2);
     }
     .guest-id { text-align: center; font-family: monospace; font-size: 1rem; font-weight: 700; letter-spacing: 1px; margin-bottom: 20px; }
-    
+
     .reward-banner {
       display: none;
       background: #121212;
@@ -135,6 +192,21 @@
     <p>Skupite 10 pečata i 11. kafa je gratis!</p>
   </div>
 
+  <div class="install-banner" id="installBanner">
+    <div class="install-banner-top">
+      <img src="./icon-512.png" alt="Ikona kartice" class="install-icon" onerror="this.style.display='none'">
+      <div class="install-text">
+        <strong>Sačuvajte aplikaciju na telefon</strong>
+        <span>Brz pristup kartici i QR kodu jednim dodirom</span>
+      </div>
+    </div>
+    <button class="btn-install" id="installBtn" onclick="triggerInstall()">📲 Instaliraj / Dodaj na početni ekran</button>
+    <div class="install-guide" id="installGuide">
+      • <strong>Android (Chrome):</strong> Kliknite <strong>⋮</strong> (gore desno) → <em>Dodaj na početni ekran</em> (ili <em>Instaliraj aplikaciju</em>).<br>
+      • <strong>iPhone (Safari):</strong> Kliknite ikonu dijeljenja (kvadrat sa strelicom) → <em>Add to Home Screen</em>.
+    </div>
+  </div>
+
   <div class="card" id="loyaltyCard">
     <div class="reward-banner">🎉 ČESTITAMO! IMATE PRAVO NA GRATIS KAFU! Pokažite kod konobaru.</div>
 
@@ -163,8 +235,42 @@
 </div>
 
 <script>
-  const API_URL = "https://script.google.com/macros/s/AKfycbzWyRwM7KpToo3dEmtOS4VweyeIqa0qk7IWsaKOXDEFBtHsvJyH4JMyqohVmL9MqHox/exec"
-    // "https://script.google.com/macros/s/AKfycbwbD9pOCFva7hVLCD1b5S_Bfg1yDlvx7dazXVtVFr0UNknwR-Z2Xxf-bPUMkbPfZZv8/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbzWyRwM7KpToo3dEmtOS4VweyeIqa0qk7IWsaKOXDEFBtHsvJyH4JMyqohVmL9MqHox/exec";
+
+  let deferredInstallPrompt = null;
+
+  function isRunningStandalone() {
+    return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  }
+
+  if (isRunningStandalone()) {
+    document.getElementById("installBanner").style.display = "none";
+  }
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    document.getElementById("installBanner").style.display = "block";
+    document.getElementById("installBtn").textContent = "📲 Instaliraj aplikaciju na telefon";
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    document.getElementById("installBanner").style.display = "none";
+  });
+
+  async function triggerInstall() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choiceResult = await deferredInstallPrompt.userChoice;
+      if (choiceResult.outcome === "accepted") {
+        document.getElementById("installBanner").style.display = "none";
+      }
+      deferredInstallPrompt = null;
+    } else {
+      document.getElementById("installGuide").classList.toggle("open");
+    }
+  }
 
   let guestId = localStorage.getItem("kafa_guest_id");
   if (!guestId) {
