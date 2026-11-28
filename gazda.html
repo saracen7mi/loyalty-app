@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gazda Panel - Izvještaj</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; padding: 20px 16px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 800px; }
+    .box { background: #1e293b; padding: 20px; border-radius: 16px; border: 1px solid #334155; margin-bottom: 20px; }
+    h1, h2 { margin-bottom: 14px; }
+    input { width: 100%; max-width: 300px; padding: 14px; font-size: 1.2rem; text-align: center; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; margin-bottom: 12px; letter-spacing: 4px; display: block; margin-left: auto; margin-right: auto; }
+    button { padding: 12px 24px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; background: #d97706; color: #fff; }
+    .hidden { display: none !important; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .stat-card { background: #0f172a; padding: 16px; border-radius: 12px; border: 1px solid #334155; text-align: center; }
+    .stat-card .num { font-size: 2rem; font-weight: 800; color: #fbbf24; }
+    .stat-card .lbl { font-size: 0.85rem; color: #94a3b8; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; font-weight: 600; }
+    .table-wrap { overflow-x: auto; }
+    .badge-pecat { background: #065f46; color: #a7f3d0; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; }
+    .badge-gratis { background: #92400e; color: #fde68a; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="box" id="loginBox" style="text-align:center;">
+    <h2>👑 Kontrolni panel za vlasnika</h2>
+    <input type="password" id="gazdaPin" inputmode="numeric" maxlength="6" placeholder="PIN Gazde">
+    <button onclick="loadDashboard()">Otvori izvještaj</button>
+    <p id="errText" style="color:#f87171; margin-top:10px;"></p>
+  </div>
+
+  <div id="dashboardBox" class="hidden">
+    <div class="box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h2>📊 Današnji presjek (<span id="todayDate"></span>)</h2>
+        <button onclick="loadDashboard()" style="padding:8px 14px; font-size:0.85rem;">🔄 Osvježi</button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat-card">
+          <div class="num" id="totalStampsToday">0</div>
+          <div class="lbl">Ukupno pečata danas</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="totalGratisToday">0</div>
+          <div class="lbl">Gratis kafa danas</div>
+        </div>
+      </div>
+
+      <h3 style="margin-bottom:10px; font-size:1rem;">Učinak po radniku danas (za Z-izvještaj):</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Radnik</th>
+              <th>Dodato pečata</th>
+              <th>Izdato gratis</th>
+              <th>Skenirani promet</th>
+            </tr>
+          </thead>
+          <tbody id="workersTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>🕒 Zadnjih 50 transakcija</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Vrijeme</th>
+              <th>Radnik</th>
+              <th>Gost</th>
+              <th>Akcija</th>
+              <th>Račun (BF)</th>
+              <th>Iznos</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbwbD9pOCFva7hVLCD1b5S_Bfg1yDlvx7dazXVtVFr0UNknwR-Z2Xxf-bPUMkbPfZZv8/exec";
+
+  async function loadDashboard() {
+    const pin = document.getElementById("gazdaPin").value.trim();
+    if (!pin) return;
+
+    try {
+      const res = await fetch(`${API_URL}?action=getDashboard&pin=${encodeURIComponent(pin)}`);
+      const data = await res.json();
+
+      if (!data.success) {
+        document.getElementById("errText").textContent = data.message;
+        return;
+      }
+
+      document.getElementById("loginBox").classList.add("hidden");
+      document.getElementById("dashboardBox").classList.remove("hidden");
+
+      document.getElementById("todayDate").textContent = data.datum;
+      document.getElementById("totalStampsToday").textContent = data.danasUkupnoPecata;
+      document.getElementById("totalGratisToday").textContent = data.danasUkupnoGratis;
+
+      const workersBody = document.getElementById("workersTableBody");
+      workersBody.innerHTML = "";
+      const radnici = Object.keys(data.statistikaRadnika);
+
+      if (radnici.length === 0) {
+        workersBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#94a3b8;">Nema aktivnosti danas.</td></tr>`;
+      } else {
+        radnici.forEach(r => {
+          const st = data.statistikaRadnika[r];
+          workersBody.innerHTML += `
+            <tr>
+              <td><strong>${r}</strong></td>
+              <td>${st.pecati}</td>
+              <td>${st.gratis}</td>
+              <td>${st.promet.toFixed(2)} KM</td>
+            </tr>
+          `;
+        });
+      }
+
+      const histBody = document.getElementById("historyTableBody");
+      histBody.innerHTML = "";
+      data.transakcije.forEach(t => {
+        const badge = t.akcija === "GRATIS_KAFA"
+          ? `<span class="badge-gratis">GRATIS KAFA</span>`
+          : `<span class="badge-pecat">+1 PEČAT</span>`;
+
+        histBody.innerHTML += `
+          <tr>
+            <td>${t.datumVrijeme}</td>
+            <td>${t.radnik}</td>
+            <td style="font-family:monospace;">${t.gost}</td>
+            <td>${badge}</td>
+            <td>${t.bf}</td>
+            <td>${t.iznos > 0 ? t.iznos.toFixed(2) + " KM" : "-"}</td>
+          </tr>
+        `;
+      });
+
+    } catch (e) {
+      document.getElementById("errText").textContent = "Greška pri učitavanju podataka.";
+    }
+  }
+</script>
+</body>
+</html>

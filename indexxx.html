@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Moja Kafa Kartica</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#121212">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #121212;
+      --card: #1e1e1e;
+      --text: #f5f5f5;
+      --muted: #a3a3a3;
+      --accent: #d97706;
+      --stamp-empty: #2a2a2a;
+      --stamp-full: #d97706;
+      --gold-grad: linear-gradient(135deg, #b45309 0%, #f59e0b 50%, #fbbf24 100%);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px 16px; }
+    .container { width: 100%; max-width: 420px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: 0.5px; }
+    .header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 24px 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      border: 1px solid #2e2e2e;
+      transition: all 0.4s ease;
+    }
+    .card.gold-mode {
+      background: var(--gold-grad);
+      color: #121212;
+      border: 2px solid #fef08a;
+      box-shadow: 0 10px 35px rgba(245, 158, 11, 0.45);
+    }
+    .card.gold-mode .muted-text { color: #27272a; font-weight: 600; }
+    .card.gold-mode .stamp { background: rgba(18, 18, 18, 0.85); color: #fbbf24; border-color: #121212; }
+
+    .qr-wrapper {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 0 auto 12px auto;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .guest-id { text-align: center; font-family: monospace; font-size: 1rem; font-weight: 700; letter-spacing: 1px; margin-bottom: 20px; }
+    
+    .reward-banner {
+      display: none;
+      background: #121212;
+      color: #fbbf24;
+      text-align: center;
+      padding: 14px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      margin-bottom: 18px;
+      letter-spacing: 0.5px;
+      animation: pulse 2s infinite;
+    }
+    .card.gold-mode .reward-banner { display: block; }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+
+    .stamps-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.95rem; font-weight: 600; }
+    .stamps-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .stamp {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--stamp-empty);
+      border: 2px dashed #444;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #555;
+      transition: all 0.3s ease;
+    }
+    .stamp.active {
+      background: var(--stamp-full);
+      border: 2px solid #fbbf24;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(217, 119, 6, 0.5);
+    }
+
+    .btn-refresh {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: #2c2c2c;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .card.gold-mode .btn-refresh { background: #121212; color: #fbbf24; }
+    .btn-refresh:active { opacity: 0.8; }
+
+    .stats { text-align: center; margin-top: 14px; font-size: 0.85rem; }
+    .install-tip {
+      margin-top: 22px;
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .install-tip strong { color: var(--text); }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>☕ Kafa Loyalty Kartica</h1>
+    <p>Skupite 10 pečata i 11. kafa je gratis!</p>
+  </div>
+
+  <div class="card" id="loyaltyCard">
+    <div class="reward-banner">🎉 ČESTITAMO! IMATE PRAVO NA GRATIS KAFU! Pokažite kod konobaru.</div>
+
+    <div class="qr-wrapper">
+      <div id="qrcode"></div>
+    </div>
+    <div class="guest-id" id="guestIdDisplay">Učitavanje...</div>
+
+    <div class="stamps-title">
+      <span>Vaši pečati</span>
+      <span id="stampCounter">0 / 10</span>
+    </div>
+
+    <div class="stamps-grid" id="stampsGrid"></div>
+
+    <button class="btn-refresh" id="refreshBtn" onclick="loadUserStatus()">🔄 Osvježi stanje</button>
+
+    <div class="stats muted-text" id="gratisStats">Iskorišteno gratis kafa: 0</div>
+  </div>
+
+  <div class="install-tip">
+    <strong>📲 Sačuvajte karticu na telefon:</strong><br>
+    • <strong>Android (Chrome):</strong> Kliknite na ⋮ gore desno → <em>Dodaj na početni ekran</em>.<br>
+    • <strong>iPhone (Safari):</strong> Kliknite na ikonu dijeljenja (kvadrat sa strelicom) → <em>Add to Home Screen</em>.
+  </div>
+</div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbwbD9pOCFva7hVLCD1b5S_Bfg1yDlvx7dazXVtVFr0UNknwR-Z2Xxf-bPUMkbPfZZv8/exec";
+
+  let guestId = localStorage.getItem("kafa_guest_id");
+  if (!guestId) {
+    const randomNum = Math.floor(10000 + Math.random() * 90000);
+    guestId = "GOST_" + randomNum;
+    localStorage.setItem("kafa_guest_id", guestId);
+  }
+
+  document.getElementById("guestIdDisplay").textContent = guestId;
+
+  new QRCode(document.getElementById("qrcode"), {
+    text: guestId,
+    width: 180,
+    height: 180,
+    colorDark: "#000000",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  function renderStamps(count) {
+    const grid = document.getElementById("stampsGrid");
+    const card = document.getElementById("loyaltyCard");
+    grid.innerHTML = "";
+
+    for (let i = 1; i <= 10; i++) {
+      const div = document.createElement("div");
+      div.className = "stamp" + (i <= count ? " active" : "");
+      div.textContent = i <= count ? "☕" : i;
+      grid.appendChild(div);
+    }
+
+    document.getElementById("stampCounter").textContent = count + " / 10";
+
+    if (count >= 10) {
+      card.classList.add("gold-mode");
+    } else {
+      card.classList.remove("gold-mode");
+    }
+  }
+
+  async function loadUserStatus() {
+    const btn = document.getElementById("refreshBtn");
+    btn.textContent = "⏳ Provjera...";
+    btn.disabled = true;
+
+    try {
+      const res = await fetch(`${API_URL}?action=getUser&guestId=${encodeURIComponent(guestId)}`);
+      const data = await res.json();
+      if (data.success) {
+        renderStamps(data.pecati);
+        document.getElementById("gratisStats").textContent = "Iskorišteno gratis kafa: " + data.ukupnoGratis;
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      btn.textContent = "🔄 Osvježi stanje";
+      btn.disabled = false;
+    }
+  }
+
+  renderStamps(0);
+  loadUserStatus();
+</script>
+</body>
+</html>

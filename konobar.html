@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Konobar Skener</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #111827; color: #f9fafb; padding: 16px; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 440px; }
+    .box { background: #1f2937; padding: 20px; border-radius: 16px; border: 1px solid #374151; margin-bottom: 16px; }
+    h2 { font-size: 1.25rem; margin-bottom: 12px; text-align: center; }
+    input { width: 100%; padding: 14px; font-size: 1.2rem; text-align: center; border-radius: 10px; border: 1px solid #4b5563; background: #111827; color: #fff; margin-bottom: 12px; letter-spacing: 4px; }
+    button { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-gold { background: #f59e0b; color: #111827; font-size: 1.1rem; padding: 18px; margin-top: 12px; }
+    .btn-secondary { background: #374151; color: #e5e7eb; margin-top: 10px; }
+    .hidden { display: none !important; }
+    #reader { width: 100%; border-radius: 12px; overflow: hidden; margin: 12px 0; background: #000; }
+    .step-badge { background: #2563eb; color: #fff; padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; display: inline-block; margin-bottom: 10px; }
+    .step-badge.step2 { background: #059669; }
+    .guest-info { background: #111827; padding: 12px; border-radius: 10px; margin-bottom: 12px; text-align: center; }
+    .alert { padding: 14px; border-radius: 10px; margin-top: 12px; font-weight: 600; text-align: center; line-height: 1.4; }
+    .alert-success { background: #065f46; color: #a7f3d0; border: 1px solid #059669; }
+    .alert-error { background: #7f1d1d; color: #fecaca; border: 1px solid #dc2626; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.9rem; color: #9ca3af; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- LOGIN EKRAN -->
+  <div class="box" id="loginBox">
+    <h2>🔐 Prijava osoblja</h2>
+    <input type="password" id="pinInput" inputmode="numeric" maxlength="6" placeholder="Unesite PIN">
+    <button class="btn-primary" id="loginBtn" onclick="login()">Prijavi se</button>
+    <div id="loginError" class="alert alert-error hidden"></div>
+  </div>
+
+  <!-- SKENER EKRAN -->
+  <div class="box hidden" id="scannerBox">
+    <div class="top-bar">
+      <span>Radnik: <strong id="workerName" style="color:#fff;"></strong></span>
+      <span style="color:#60a5fa; cursor:pointer;" onclick="logout()">Odjava</span>
+    </div>
+
+    <div style="text-align:center;">
+      <span class="step-badge" id="stepBadge">KORAK 1: Skeniraj QR kod GOSTA</span>
+    </div>
+
+    <div class="guest-info hidden" id="guestInfoBox">
+      <div>Gost: <strong id="currentGuestId"></strong></div>
+      <div style="font-size:1.2rem; margin-top:4px;">Pečati: <strong id="currentGuestStamps" style="color:#fbbf24;"></strong></div>
+    </div>
+
+    <div id="reader"></div>
+
+    <button class="btn-gold hidden" id="redeemBtn" onclick="redeemReward()">
+      🎁 IZDAJ GRATIS NAGRADU I RESETUJ KARTICU
+    </button>
+
+    <div id="statusAlert" class="alert hidden"></div>
+
+    <button class="btn-secondary" id="resetScanBtn" onclick="resetToStep1()">🔄 Novi gost / Ponovo skeniraj</button>
+  </div>
+</div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbwbD9pOCFva7hVLCD1b5S_Bfg1yDlvx7dazXVtVFr0UNknwR-Z2Xxf-bPUMkbPfZZv8/exec";
+
+  let activePin = "";
+  let currentStep = 1;
+  let scannedGuestId = "";
+  let html5QrCode = null;
+  let isProcessing = false;
+
+  async function login() {
+    const pin = document.getElementById("pinInput").value.trim();
+    if (!pin) return;
+
+    const btn = document.getElementById("loginBtn");
+    const err = document.getElementById("loginError");
+    btn.disabled = true;
+    btn.textContent = "Provjera...";
+    err.classList.add("hidden");
+
+    try {
+      const res = await fetch(`${API_URL}?action=checkPin&pin=${encodeURIComponent(pin)}`);
+      const data = await res.json();
+
+      if (data.success) {
+        activePin = pin;
+        document.getElementById("workerName").textContent = data.radnik;
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("scannerBox").classList.remove("hidden");
+        startScanner();
+      } else {
+        err.textContent = data.message;
+        err.classList.remove("hidden");
+      }
+    } catch (e) {
+      err.textContent = "Greška pri povezivanju sa serverom.";
+      err.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Prijavi se";
+    }
+  }
+
+  function logout() {
+    stopScanner();
+    activePin = "";
+    document.getElementById("pinInput").value = "";
+    document.getElementById("scannerBox").classList.add("hidden");
+    document.getElementById("loginBox").classList.remove("hidden");
+  }
+
+  function startScanner() {
+    if (html5QrCode) return;
+    html5QrCode = new Html5Qrcode("reader");
+    html5QrCode.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 250, height: 250 } },
+      onScanSuccess,
+      () => {}
+    ).catch(err => {
+      showAlert("Nije moguće pokrenuti kameru: " + err, false);
+    });
+  }
+
+  async function stopScanner() {
+    if (html5QrCode) {
+      try {
+        await html5QrCode.stop();
+        html5QrCode.clear();
+      } catch (e) {}
+      html5QrCode = null;
+    }
+  }
+
+  async function onScanSuccess(decodedText) {
+    if (isProcessing) return;
+
+    if (currentStep === 1) {
+      if (!decodedText.startsWith("GOST_")) {
+        showAlert("Ovo nije QR kod gosta! Skenirajte karticu gosta.", false);
+        return;
+      }
+
+      isProcessing = true;
+      scannedGuestId = decodedText.trim();
+      showAlert("⏳ Učitavam karticu gosta...", true);
+
+      try {
+        const res = await fetch(`${API_URL}?action=getUser&guestId=${encodeURIComponent(scannedGuestId)}`);
+        const data = await res.json();
+
+        if (data.success) {
+          document.getElementById("guestInfoBox").classList.remove("hidden");
+          document.getElementById("currentGuestId").textContent = data.guestId;
+          document.getElementById("currentGuestStamps").textContent = data.pecati + " / 10";
+          hideAlert();
+
+          if (data.pecati >= 10) {
+            await stopScanner();
+            document.getElementById("reader").classList.add("hidden");
+            document.getElementById("stepBadge").textContent = "GRATIS NAGRADA SPREMNA!";
+            document.getElementById("stepBadge").className = "step-badge step2";
+            document.getElementById("redeemBtn").classList.remove("hidden");
+          } else {
+            currentStep = 2;
+            document.getElementById("stepBadge").textContent = "KORAK 2: Skeniraj FISKALNI RAČUN";
+            document.getElementById("stepBadge").className = "step-badge step2";
+            showAlert("✅ Gost učitan. Sada skenirajte QR kod sa fiskalnog računa!", true);
+          }
+        } else {
+          showAlert(data.message, false);
+        }
+      } catch (e) {
+        showAlert("Greška pri učitavanju gosta.", false);
+      } finally {
+        setTimeout(() => { isProcessing = false; }, 1500);
+      }
+
+    } else if (currentStep === 2) {
+      if (decodedText.startsWith("GOST_")) return;
+
+      isProcessing = true;
+      await stopScanner();
+      document.getElementById("reader").classList.add("hidden");
+      showAlert("⏳ Provjeravam fiskalni račun...", true);
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "scanReceipt",
+            pin: activePin,
+            guestId: scannedGuestId,
+            qrText: decodedText
+          })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          document.getElementById("currentGuestStamps").textContent = data.pecati + " / 10";
+          showAlert(`✅ ${data.message}\nRačun BF: ${data.bf} (${data.total.toFixed(2)} KM)\nNovo stanje: ${data.pecati}/10`, true);
+        } else {
+          showAlert(`❌ ${data.message}`, false);
+        }
+      } catch (e) {
+        showAlert("Greška pri slanju računa.", false);
+      } finally {
+        isProcessing = false;
+      }
+    }
+  }
+
+  async function redeemReward() {
+    if (isProcessing) return;
+    isProcessing = true;
+    const btn = document.getElementById("redeemBtn");
+    btn.disabled = true;
+    btn.textContent = "⏳ Obrada...";
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "redeemFree",
+          pin: activePin,
+          guestId: scannedGuestId
+        })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        btn.classList.add("hidden");
+        document.getElementById("currentGuestStamps").textContent = "0 / 10";
+        showAlert("🎉 " + data.message, true);
+      } else {
+        showAlert("❌ " + data.message, false);
+      }
+    } catch (e) {
+      showAlert("Greška pri evidentiranju nagrade.", false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🎁 IZDAJ GRATIS NAGRADU I RESETUJ KARTICU";
+      isProcessing = false;
+    }
+  }
+
+  async function resetToStep1() {
+    isProcessing = false;
+    currentStep = 1;
+    scannedGuestId = "";
+    document.getElementById("guestInfoBox").classList.add("hidden");
+    document.getElementById("redeemBtn").classList.add("hidden");
+    document.getElementById("reader").classList.remove("hidden");
+    document.getElementById("stepBadge").textContent = "KORAK 1: Skeniraj QR kod GOSTA";
+    document.getElementById("stepBadge").className = "step-badge";
+    hideAlert();
+    await stopScanner();
+    startScanner();
+  }
+
+  function showAlert(msg, isSuccess) {
+    const el = document.getElementById("statusAlert");
+    el.textContent = msg;
+    el.style.whiteSpace = "pre-line";
+    el.className = "alert " + (isSuccess ? "alert-success" : "alert-error");
+    el.classList.remove("hidden");
+  }
+
+  function hideAlert() {
+    document.getElementById("statusAlert").classList.add("hidden");
+  }
+</script>
+</body>
+</html>
