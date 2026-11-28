@@ -330,7 +330,7 @@
       <strong>Obavijesti o događajima</strong>
       <span id="pushStatusText">Primajte obavijesti o akcijama i događajima</span>
     </div>
-    <button type="button" class="btn-push" id="pushEnableBtn" onclick="window.enablePushNotifications()">🔔 Uključi</button>
+    <button type="button" class="btn-push" id="pushEnableBtn">🔔 Uključi</button>
   </div>
 
   <div class="install-banner" id="installBanner">
@@ -710,6 +710,10 @@
   }
 
   async function registerPushToken(requestPermissionIfNeeded) {
+    if (!window.isSecureContext) {
+      alert("Push notifikacije zahtijevaju HTTPS vezu.");
+      return;
+    }
     if (!("Notification" in window) || !("serviceWorker" in navigator)) {
       alert("Ovaj pregledač ne podržava web push notifikacije.");
       return;
@@ -735,6 +739,9 @@
           serviceWorkerRegistration: swReg
         });
         console.log("FCM token:", token);
+        if (!token) {
+          throw new Error("Firebase nije vratio token (provjerite VAPID ključ i Cloud Messaging u Firebase konzoli).");
+        }
         setPushUiEnabled();
       } else {
         if (btn) {
@@ -751,10 +758,14 @@
         btn.disabled = false;
         btn.textContent = "🔔 Uključi";
       }
+      alert("Greška: " + (err && err.message ? err.message : String(err)));
     }
   }
 
-  window.enablePushNotifications = () => registerPushToken(true);
+  const pushBtn = document.getElementById("pushEnableBtn");
+  if (pushBtn) {
+    pushBtn.addEventListener("click", () => registerPushToken(true));
+  }
 
   onMessage(messaging, (payload) => {
     const title = (payload.notification && payload.notification.title) || "Novi događaj!";
